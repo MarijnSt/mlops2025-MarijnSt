@@ -1,0 +1,108 @@
+# Lab Report: SUBJECT
+
+## Student information
+
+- Student name: Marijn Stammeleer
+- Student code: 215144
+
+## Assignment description
+
+Describe the assignment in your own words. What did you have to do? What was the goal of the assignment?
+
+## Proof of work done
+
+Include screenshots, code snippets, etc. to prove that you completed the assignment. If you have a lot of code, you can link to a separate file or repository.
+
+### Part 1: Docker basics
+
+:question: **Why is reproducibility crucial in MLOps?**
+> Working in different environments (production, local, local env for other developers) can cause issues depending on how those environments are set up and configured. For example: different python versions, missing dependencies or environment variables, ... All these things can cause the app not to work on other machines.
+
+:question: **What does the python -m venv venv command do?**
+> It creates a virtual environment in a certain folder. The first venv argument is used to call the venv module, the second one is used to point to the target directory where the new virtual environment will be created. I can change the second one if I wanted the virtual environment to have a different folder name.
+
+:question: **Make sure your virtual environment is not tracked by Git. How do you do this?**
+> It is already not tracked by Git because I've used venv as the folder name which is included in the [gitignore file](../.gitignore). If I had used a different name for my virtual environment, I should add it to the gitignore file as well.
+
+:question: **Where are the dependencies installed?**
+> In the `venv/lib/python3.12/site-packages/` folder
+
+:question: **Why do we copy requirements.txt before copying the application code? How does this improve Docker layer caching?**
+> This way the dependencies aren't installed everytime we create a new image. When we change things in our application code and create a new image, the requirements steps (copying the file and installing the dependencies) can be retrieved from the cache. Which will increase the speed of creating a new image.
+
+:question: **What is the difference between python:3.12 and python:3.12-slim? What are the trade-offs?**
+> **python:\<version>** is the default image. It has a large number of common Debian packages.
+>
+> **python:\<version>-slim** only contains the minimal Debian packages to run python.
+>
+> The slim version is a lot smaller in size (~40MB vs ~400MB) so it can be useful when we have space constraints. It's possible that certain Debian packages need to be installed on top of it to make more complex applications work. Making it more complex to get up and running in some instances.
+>
+> The default version has a lot of of common Debian packages which reduces the number of packages that derived images need to install. This reduces the overal size of all images on your system and makes it easier to work with.
+>
+> It seems like default versions could be useful for development and when you have a lot of images on your computer. Using slim versions for applications in production does seem to be the clear solution as we're stripping things down to include only what we really need.
+
+:question: **What does the -t flag do in the docker build command?** Why is it useful to tag your images?
+> The `-t` flag (short for tag) allows you to name and tag your images (format `name:tag`). It can be useful to tag your images to identify and organize different versions of your images. You can track different versions (v1.0, v1.1) or branches (dev, prod, ...) for example.
+
+:question: **What does the `-p 5000:5000` flag do?** What would happen if you used `-p 8080:5000` instead?
+> It links the host and container ports (format `host:port`). In this example we can visit the 5000 port on our machine which is linked to the exposed 5000 port of the container. 
+>
+> If we would use `-p 8080:5000`, we would have to edit the base url for the requests to test the endpoints to `http://localhost:8080`.
+
+:question: **What happens if you try to run the container without the `-p` flag?** Can you still access the API?
+> Without the flag there would be no port mapping and we wouldn't be able to access the API. The app will be running in the container but our endpoint requests would fail.
+
+:question: **Run `docker images` after building.** What information does this show you about your image?
+> It shows a list of all images on your computer. It shows the repository (name), tag, image ID, when it was created and it's size.
+
+:question: **Use `docker ps` to see running containers.** What additional information would `docker ps -a` show you?
+> Using the `-a` flag shows all the containers. Including the ones that aren't active.
+
+:question: **What is the purpose of tagging an image before pushing?** What naming conventions should you follow for production images?
+> If you don't provide a tag, you'll push to the `latest` tag. Which overwrite previous versions and blurs changes.
+>
+> You should use immutable tags for production and use semantic versioning. For example `myapp:1.2.3`: where the first number indicates a major change, the second number minor changes and the last number patch updates. Finally you should add environment suffixes as well.
+
+:question: **What are the benefits of using container registries?** How do they fit into a CI/CD pipeline?
+> By using a registry like docker hub, we have one central place that contains our container images. Which makes it easy for images to be used and shared in dev teams. With version control we can track different versions, fall back on older ones. We can also collect images for different environments in one place.
+>
+> CI/CD integration: when we change our code, we'll create a new docker image which we can push to the registry. After that the new image can be pulled from the registry and deployed in the relevant environments. We can automate our deployment based on git pushes and let different environments use different tags.
+
+## Evaluation criteria
+
+Copy the acceptance criteria from the assignment into this section using a [task list](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#task-lists).
+Check the boxes that apply. Provide a brief explanation for each box you **didn't** check.
+
+The list below is an example. Replace it with the entire section with the actual acceptance criteria.
+
+### Part 1: Docker basics
+
+- [x] Installed Docker and Docker compose
+- [x] Created a Dockerfile to host an ML model using Flask
+- [x] Create an image from that Dockerfile
+- [x] Run a container from that image
+- [x] Get inference from the model using the provided HTTP endpoint
+- [x] Push and pull the Docker image from Dockerhub
+- [x] Image exists on my Dockerhub
+
+## Issues
+
+List any issues encountered while completing the assignment, with a brief description of what went wrong and how you fixed it (if you were able to fix it yourself). If not, describe how far you got and what prevented you from continuing. Include error messages, screenshots, etc.
+
+If you did not encounter any problems, write "none".
+
+When creating the virtual environment and installing the required dependencies, I kept getting errors on tensorflow. Tensorflow doesn't provide a wheel for intel macs with python 3.12. Downgrading to python 3.11 didn't work so I had to downgrade the tensorflow version. Finally after changing the numpy version I was able to install the requirements.
+
+## Reflection
+
+What was difficult? What was easy? What did you learn from the assignment? What would you do differently if you had to do it over? If you have any other remarks, feel free to share them.
+
+Docker has always been something I didn't feel comfortable with in the past. At previous jobs we didn't really use it a lot so it always seemed like something complex and difficult to work with. But by finally taking the time to learn and understand it, it's actually a lot easier than I expected and it could have saved us a lot of trouble as well!
+
+## Resources
+
+List all sources of useful information that you encountered while completing this assignment: books, manuals, HOWTO's, blog posts, etc. Note: AI is not considered a valid literary source. Do not cite, for example, https://chatgpt.com. If you use AI, let it guide you to real, reliable sources instead
+
+- [Docker Crash Course](https://www.youtube.com/watch?v=31ieHmcTUOk&list=PL4cUxeGkcC9hxjeEtdHFNYMtCpjNBm3h7): for basic docker concepts and building a simple app.
+- [Docker Hub - Python](https://hub.docker.com/_/python/): more information about the python image and versions.
+- [Docker Docs - Reference](https://docs.docker.com/reference): more information about different commands and certain flags.
