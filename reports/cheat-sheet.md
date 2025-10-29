@@ -37,6 +37,7 @@
 | Build images and containers from docker compose     | `docker compose up` |
 | Removing container with compose (image and volumes remain)     | `docker compose down` |
 | Removing container, image and volumes with compose     | `docker compose down --rmi all -v` |
+| Tag an existing image     | `docker tag IMAGE NAMESPACE/REPO:TAG` |
 
 ## Git workflow
 

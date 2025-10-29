@@ -68,6 +68,31 @@ Include screenshots, code snippets, etc. to prove that you completed the assignm
 >
 > CI/CD integration: when we change our code, we'll create a new docker image which we can push to the registry. After that the new image can be pulled from the registry and deployed in the relevant environments. We can automate our deployment based on git pushes and let different environments use different tags.
 
+### Part 2: Triton serving
+
+:question: **Why is the model stored in a folder named `1`?** What does this number represent?
+> This indicates the model version. The `version_policy` parameter in the `config.pbxt` can specify which model versions can be used for inferencing.
+
+:question: **What is the purpose of the `config.pbtxt` file?** Why is it essential for Triton to understand how to serve your model?
+> This is the model configuration. It gives Triton information about the model: what are the inputs and what output is expected?
+
+:question: **Analyze the config.pbtxt file.** What does each field represent?
+> - name: the name of the model which should match the name of the directory in the model_repository (optional field)
+> - platform: categorizes the model depending on the model format
+> - max_batch_size: the maximum batch size the model can support
+> - input and output: the name, datatype, shape, ... of the input and output of the model
+
+:question: **What is the purpose of the volume mapping (`-v` option)?**
+> It mounts a volume from the host into the container. It maps the model_repository in my local files to the models directory inside the container.
+
+Testing Triton endpoints:
+
+- Get endpoint:
+    ![](./img/01-docker/triton-get-endpoint.png) 
+
+- Post endpoint:
+    ![](./img/01-docker/triton-post-endpoint.png)
+
 ## Evaluation criteria
 
 Copy the acceptance criteria from the assignment into this section using a [task list](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#task-lists).
@@ -75,7 +100,7 @@ Check the boxes that apply. Provide a brief explanation for each box you **didn'
 
 The list below is an example. Replace it with the entire section with the actual acceptance criteria.
 
-### Part 1: Docker basics
+### Part 1: Docker Basics
 
 - [x] Installed Docker and Docker compose
 - [x] Created a Dockerfile to host an ML model using Flask
@@ -85,6 +110,12 @@ The list below is an example. Replace it with the entire section with the actual
 - [x] Push and pull the Docker image from Dockerhub
 - [x] Image exists on my Dockerhub
 
+### Part 2: Triton Serving
+- [ ] Deploy a TensorFlow model via a Triton container
+- [ ] Get inference from the model using the Triton HTTP endpoint
+- [ ] Run a publicly available model of your choice
+- [ ] Explain the model repository structure and the `config.pbtxt` file
+
 ## Issues
 
 List any issues encountered while completing the assignment, with a brief description of what went wrong and how you fixed it (if you were able to fix it yourself). If not, describe how far you got and what prevented you from continuing. Include error messages, screenshots, etc.
@@ -92,6 +123,14 @@ List any issues encountered while completing the assignment, with a brief descri
 If you did not encounter any problems, write "none".
 
 When creating the virtual environment and installing the required dependencies, I kept getting errors on tensorflow. Tensorflow doesn't provide a wheel for intel macs with python 3.12. Downgrading to python 3.11 didn't work so I had to downgrade the tensorflow version. Finally after changing the numpy version I was able to install the requirements.
+
+Because I'm running a CPU-only system, I had to adapt the command to run the triton server:
+```bash
+$ docker run --rm -p 8000:8000 -p 8001:8001 -p 8002:8002 \
+    -v $(pwd)/model_repository:/models \
+    nvcr.io/nvidia/tritonserver:23.10-py3 \
+    tritonserver --model-repository=/models
+```
 
 ## Reflection
 
@@ -106,3 +145,4 @@ List all sources of useful information that you encountered while completing thi
 - [Docker Crash Course](https://www.youtube.com/watch?v=31ieHmcTUOk&list=PL4cUxeGkcC9hxjeEtdHFNYMtCpjNBm3h7): for basic docker concepts and building a simple app.
 - [Docker Hub - Python](https://hub.docker.com/_/python/): more information about the python image and versions.
 - [Docker Docs - Reference](https://docs.docker.com/reference): more information about different commands and certain flags.
+- [Triton Serving](https://github.com/triton-inference-server/server?tab=readme-ov-file): github repo that I used as docs for Triton Serving.
