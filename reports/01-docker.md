@@ -1,4 +1,4 @@
-# Lab Report: SUBJECT
+# Lab Report: DOCKER
 
 ## Student information
 
@@ -18,7 +18,7 @@ Include screenshots, code snippets, etc. to prove that you completed the assignm
 :question: **Why is reproducibility crucial in MLOps?**
 > Working in different environments (production, local, local env for other developers) can cause issues depending on how those environments are set up and configured. For example: different python versions, missing dependencies or environment variables, ... All these things can cause the app not to work on other machines.
 
-:question: **What does the python -m venv venv command do?**
+:question: **What does the python -m venv venv command do? What is the meaning of the first venv argument, and what of the second? Which of the two can you change to your liking?**
 > It creates a virtual environment in a certain folder. The first venv argument is used to call the venv module, the second one is used to point to the target directory where the new virtual environment will be created. I can change the second one if I wanted the virtual environment to have a different folder name.
 
 :question: **Make sure your virtual environment is not tracked by Git. How do you do this?**
@@ -26,6 +26,15 @@ Include screenshots, code snippets, etc. to prove that you completed the assignm
 
 :question: **Where are the dependencies installed?**
 > In the `venv/lib/python3.12/site-packages/` folder
+
+#### 1.3.2 Run the model creation script
+
+Created model summary:
+![](./img/01-docker/model-summary.png)
+
+#### 1.3.3 Create a Dockerfile
+
+[Dockerfile](../resources/01-dockerlab/Dockerfile)
 
 :question: **Why do we copy requirements.txt before copying the application code? How does this improve Docker layer caching?**
 > This way the dependencies aren't installed everytime we create a new image. When we change things in our application code and create a new image, the requirements steps (copying the file and installing the dependencies) can be retrieved from the cache. Which will increase the speed of creating a new image.
@@ -41,8 +50,28 @@ Include screenshots, code snippets, etc. to prove that you completed the assignm
 >
 > It seems like default versions could be useful for development and when you have a lot of images on your computer. Using slim versions for applications in production does seem to be the clear solution as we're stripping things down to include only what we really need.
 
+#### 1.3.4 Build and run the container
+
+```bash
+    docker build -t ml-flask-app .
+```
+
+Terminal output:
+![](./img/01-docker/create-image-terminal-output.png)
+
 :question: **What does the -t flag do in the docker build command?** Why is it useful to tag your images?
 > The `-t` flag (short for tag) allows you to name and tag your images (format `name:tag`). It can be useful to tag your images to identify and organize different versions of your images. You can track different versions (v1.0, v1.1) or branches (dev, prod, ...) for example.
+
+```bash
+    docker run --name ml-flask-app-container -p 5000:5000 ml-flask-app
+```
+
+Terminal output:
+![](./img/01-docker/create-container-terminal-output.png)
+
+Docker desktop:
+![](./img/01-docker/docker-desktop-image.png)
+![](./img/01-docker/docker-desktop-container.png)
 
 :question: **What does the `-p 5000:5000` flag do?** What would happen if you used `-p 8080:5000` instead?
 > It links the host and container ports (format `host:port`). In this example we can visit the 5000 port on our machine which is linked to the exposed 5000 port of the container. 
@@ -57,6 +86,31 @@ Include screenshots, code snippets, etc. to prove that you completed the assignm
 
 :question: **Use `docker ps` to see running containers.** What additional information would `docker ps -a` show you?
 > Using the `-a` flag shows all the containers. Including the ones that aren't active.
+
+Endpoint tests:
+![](./img/01-docker/local-health-test.png)
+![](./img/01-docker/local-post-test.png)
+
+
+### 1.4 Container registry basics
+
+Created a docker hub repository [here](https://hub.docker.com/repository/docker/marijnst/ml-flask-app/general)
+
+Tag the existing image:
+```bash
+    docker tag ml-flask-app marijnst/ml-flask-app:0.0.1
+```
+![](./img/01-docker/added-image-tag-terminal-output.png)
+
+Push to docker hub:
+```bash
+    docker push marijnst/ml-flask-app:0.0.1
+```
+![](./img/01-docker/docker-push-terminal-output.png)
+![](./img/01-docker/docker-push-hub.png)
+
+Remove existing image and pull from hub:
+![](./img/01-docker/docker-rm-and-pull.png)
 
 :question: **What is the purpose of tagging an image before pushing?** What naming conventions should you follow for production images?
 > If you don't provide a tag, you'll push to the `latest` tag. Which overwrite previous versions and blurs changes.
@@ -93,6 +147,15 @@ Testing Triton endpoints:
 - Post endpoint:
     ![](./img/01-docker/triton-post-endpoint.png)
 
+:question: **What information does the model status endpoint provide?** How can you use this to debug model loading issues?
+> It shows information about the model that is used. If we don't get the correct parameters, it shows something went wrong.
+
+:question: **Test the inference endpoint and analyze the response.** What format does the output take? How does it differ from the Flask API response?
+> It returns a json output. It includes more info about the model and output(s): name, datatype, shape and finally the value.
+
+:question: Triton also supports gRPC **What is the difference between HTTP and gRPC for model inference?** When would you choose one over the other?
+> No idea
+
 ## Evaluation criteria
 
 Copy the acceptance criteria from the assignment into this section using a [task list](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#task-lists).
@@ -111,8 +174,8 @@ The list below is an example. Replace it with the entire section with the actual
 - [x] Image exists on my Dockerhub
 
 ### Part 2: Triton Serving
-- [ ] Deploy a TensorFlow model via a Triton container
-- [ ] Get inference from the model using the Triton HTTP endpoint
+- [x] Deploy a TensorFlow model via a Triton container
+- [x] Get inference from the model using the Triton HTTP endpoint
 - [ ] Run a publicly available model of your choice
 - [ ] Explain the model repository structure and the `config.pbtxt` file
 
@@ -124,7 +187,7 @@ If you did not encounter any problems, write "none".
 
 When creating the virtual environment and installing the required dependencies, I kept getting errors on tensorflow. Tensorflow doesn't provide a wheel for intel macs with python 3.12. Downgrading to python 3.11 didn't work so I had to downgrade the tensorflow version. Finally after changing the numpy version I was able to install the requirements.
 
-Because I'm running a CPU-only system, I had to adapt the command to run the triton server:
+Because I'm running a CPU-only system (apple intel laptop), I had to adapt the command to run the triton server:
 ```bash
 $ docker run --rm -p 8000:8000 -p 8001:8001 -p 8002:8002 \
     -v $(pwd)/model_repository:/models \
@@ -136,7 +199,7 @@ $ docker run --rm -p 8000:8000 -p 8001:8001 -p 8002:8002 \
 
 What was difficult? What was easy? What did you learn from the assignment? What would you do differently if you had to do it over? If you have any other remarks, feel free to share them.
 
-Docker has always been something I didn't feel comfortable with in the past. At previous jobs we didn't really use it a lot so it always seemed like something complex and difficult to work with. But by finally taking the time to learn and understand it, it's actually a lot easier than I expected and it could have saved us a lot of trouble as well!
+Docker has always been something I didn't feel comfortable with in the past. At my previous job we didn't really use it a lot so it always seemed like something complex and difficult to work with. But by finally taking the time to learn and understand it, it's actually a lot easier than I expected and it could have saved us a lot of trouble as well!
 
 ## Resources
 

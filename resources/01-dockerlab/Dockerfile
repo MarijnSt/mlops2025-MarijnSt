@@ -2,10 +2,11 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-COPY model_repository/ ./model_repository/
-
 COPY requirements.txt ./
+
 RUN pip install --no-cache-dir -r requirements.txt
+
+COPY model_repository/ ./model_repository/
 
 COPY app.py .
 
