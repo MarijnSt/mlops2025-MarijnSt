@@ -124,8 +124,12 @@ Remove existing image and pull from hub:
 
 ### Part 2: Triton serving
 
+#### 2.1 Model repository
+
 :question: **Why is the model stored in a folder named `1`?** What does this number represent?
 > This indicates the model version. The `version_policy` parameter in the `config.pbxt` can specify which model versions can be used for inferencing.
+
+[config.pbtxt](../resources/01-dockerlab/model_repository/example_model/config.pbtxt)
 
 :question: **What is the purpose of the `config.pbtxt` file?** Why is it essential for Triton to understand how to serve your model?
 > This is the model configuration. It gives Triton information about the model: what are the inputs and what output is expected?
@@ -136,25 +140,87 @@ Remove existing image and pull from hub:
 > - max_batch_size: the maximum batch size the model can support
 > - input and output: the name, datatype, shape, ... of the input and output of the model
 
+#### 2.2 Run the Triton server
+
+```bash
+    docker run --rm -p 8000:8000 -p 8001:8001 -p 8002:8002 \
+    -v $(pwd)/model_repository:/models \
+    nvcr.io/nvidia/tritonserver:23.10-py3 \
+    tritonserver --model-repository=/models
+```
+
 :question: **What is the purpose of the volume mapping (`-v` option)?**
-> It mounts a volume from the host into the container. It maps the model_repository in my local files to the models directory inside the container.
+> The -v option is used to create volumes for the container. It could be used to map host folders or files to a location in the container. In the example here `-v $(pwd)/model_repository:/models` it maps the local model_repository folder to the models folder inside the container. This allows Triton to access the local model files without copying them into the container image. It also makes it easier to update models in the container by simply modifying the local files. That way we don't have to build a new container on each change.
 
-Testing Triton endpoints:
+#### 2.3 Test Triton endpoints
 
-- Get endpoint:
-    ![](./img/01-docker/triton-get-endpoint.png) 
-
-- Post endpoint:
-    ![](./img/01-docker/triton-post-endpoint.png)
+Get endpoint:
+![](./img/01-docker/triton-get-endpoint.png) 
 
 :question: **What information does the model status endpoint provide?** How can you use this to debug model loading issues?
-> It shows information about the model that is used. If we don't get the correct parameters, it shows something went wrong.
+> The model status endpoint (/v2/models/example_model) provides:
+> - Model name and version: Confirms which version is loaded (e.g., version "1")
+> - Platform: Model format (e.g., "tensorflow_savedmodel")
+> - Input tensor specs: Name ("keras_tensor"), datatype ("FP32"), and shape ([-1, 4])
+> - Output tensor specs: Name ("output_0"), datatype ("FP32"), and shape ([-1, 1])
+>
+> This allows us to easily check if the model has loaded correctly. If we spot any mismatches with what we expect to see, we know the model isn't loaded correctly.
+
+Post endpoint:
+![](./img/01-docker/triton-post-endpoint.png)
 
 :question: **Test the inference endpoint and analyze the response.** What format does the output take? How does it differ from the Flask API response?
-> It returns a json output. It includes more info about the model and output(s): name, datatype, shape and finally the value.
+> Differences between the two endpoints
+> **Flask API** returns processed, application-specific data:
+> - `confidence` (calculated probability)
+> - `prediction` (interpreted class: 0 or 1)
+> - `raw_output` (the raw prediction value)
+>
+> **Triton API** returns raw, standardized tensor data:
+> - Includes model metadata (name, version)
+> - Includes tensor metadata (name, datatype, shape) for each output
+> - Returns raw tensor values in arrays, not interpreted results
+> - Framework-agnostic format (works with TensorFlow, PyTorch, ONNX, etc.)
+>
+> Triton's format allows you to handle the interpretation yourself, while Flask's format is more user-friendly for direct consumption and gives a clear output.
 
 :question: Triton also supports gRPC **What is the difference between HTTP and gRPC for model inference?** When would you choose one over the other?
-> No idea
+> **HTTP** 
+> - Text-based, JSON over HTTP
+> - Easy to test with curl
+> - Wide compatibility (works in browsers, with any HTTP client)
+> - Can have higher latency and larger payloads (JSON serialization)
+> - No built-in streaming support
+> - Stateless, request-response only
+>
+> **gRPC**:
+> - Binary protocol using Protocol Buffers (protobuf)
+> - More efficient: smaller payloads and faster serialization
+> - Lower latency (binary format, HTTP/2)
+> - Supports streaming (server, client, bidirectional)
+> - Strong typing via protobuf schemas
+> - Better for high-throughput, microservices-to-microservices
+> - Requires gRPC clients (not directly usable from browsers)
+>
+> When to choose HTTP:
+> - Testing/debugging (easy with curl, Postman)
+> - Browser-based clients
+> - Simpler integration with existing REST APIs
+> - Lower request volumes or when ease of use matters most
+>
+> When to choose gRPC:
+> - High-performance production deployments
+> - High-throughput scenarios (many requests/second)
+> - Internal microservice communication
+> - Latency-sensitive applications
+> - When you need streaming capabilities
+> - When you want type-safe contracts (protobuf)
+>
+> In short: HTTP is easier to use and debug during development and gRPC is faster and better for high-performance production workloads.
+> Note: Triton maps port 8001 for gRPC and 8000 for HTTP.
+
+#### 2.4 Hosting public models
+
 
 ## Evaluation criteria
 
@@ -187,6 +253,16 @@ If you did not encounter any problems, write "none".
 
 When creating the virtual environment and installing the required dependencies, I kept getting errors on tensorflow. Tensorflow doesn't provide a wheel for intel macs with python 3.12. Downgrading to python 3.11 didn't work so I had to downgrade the tensorflow version. Finally after changing the numpy version I was able to install the requirements.
 
+Updated [requirements.txt](../resources/01-dockerlab/requirements.txt)
+```
+setuptools==80.9.0
+flask==3.1.2
+scikit-learn==1.7.2
+numpy==1.26.4   # had to change because of downgraded tensorflow version
+pandas==2.3.2
+tensorflow==2.16.2  # last compatible version for intel macs
+```
+
 Because I'm running a CPU-only system (apple intel laptop), I had to adapt the command to run the triton server:
 ```bash
 $ docker run --rm -p 8000:8000 -p 8001:8001 -p 8002:8002 \
@@ -208,4 +284,5 @@ List all sources of useful information that you encountered while completing thi
 - [Docker Crash Course](https://www.youtube.com/watch?v=31ieHmcTUOk&list=PL4cUxeGkcC9hxjeEtdHFNYMtCpjNBm3h7): for basic docker concepts and building a simple app.
 - [Docker Hub - Python](https://hub.docker.com/_/python/): more information about the python image and versions.
 - [Docker Docs - Reference](https://docs.docker.com/reference): more information about different commands and certain flags.
-- [Triton Serving](https://github.com/triton-inference-server/server?tab=readme-ov-file): github repo that I used as docs for Triton Serving.
+- [Triton Serving Github](https://github.com/triton-inference-server/server?tab=readme-ov-file): github repo that I used as docs for Triton Serving.
+- [Triton Serving Docs](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/index.html): web app that's a bit easier to navigate than the github docs.
