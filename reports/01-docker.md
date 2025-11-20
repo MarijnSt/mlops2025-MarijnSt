@@ -221,6 +221,18 @@ Post endpoint:
 
 #### 2.4 Hosting public models
 
+First I installed the [huggingface CLI](https://huggingface.co/docs/huggingface_hub/en/guides/cli#command-line-interface-cli) through [homebrew](https://formulae.brew.sh/formula/huggingface-cli#default) in order to download models:
+```bash
+brew install huggingface-cli
+```
+
+I decided to download the [distilbert/distilbert-base-uncased](https://huggingface.co/distilbert/distilbert-base-uncased) model because it's pretty small and looks like it would be easy to use as a first model.
+```bash
+cd resources/01-dockerlab/model_repository
+mkdir distilbert-base-uncased distilbert-base-uncased/1
+cd distilbert-base-uncased
+git clone https://huggingface.co/distilbert/distilbert-base-uncased 1
+```
 
 ## Evaluation criteria
 
@@ -271,6 +283,11 @@ $ docker run --rm -p 8000:8000 -p 8001:8001 -p 8002:8002 \
     tritonserver --model-repository=/models
 ```
 
+### Downloading from huggingface
+I tried downloading through the huggingface CLI but it stored the model in some cache folder. I fixed that by adding the `--local-dir` flag and specifying the correct folder in my model repository. That worked fine but I ended up with a bunch of symlinks instead.
+
+I didn't like that and decided to download the model through Git which worked like I wanted it to and I have the files directly where I want them. I might go back to this step in the future to figure out how to make this work through the hf cli.
+
 ## Reflection
 
 What was difficult? What was easy? What did you learn from the assignment? What would you do differently if you had to do it over? If you have any other remarks, feel free to share them.
@@ -286,3 +303,4 @@ List all sources of useful information that you encountered while completing thi
 - [Docker Docs - Reference](https://docs.docker.com/reference): more information about different commands and certain flags.
 - [Triton Serving Github](https://github.com/triton-inference-server/server?tab=readme-ov-file): github repo that I used as docs for Triton Serving.
 - [Triton Serving Docs](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/index.html): web app that's a bit easier to navigate than the github docs.
+- [Huggingface Docs](https://huggingface.co/docs): docs I used to get to know the huggingface platform and how to download a model from there.
