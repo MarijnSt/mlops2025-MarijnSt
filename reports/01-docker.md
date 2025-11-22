@@ -221,18 +221,58 @@ Post endpoint:
 
 #### 2.4 Hosting public models
 
-First I installed the [huggingface CLI](https://huggingface.co/docs/huggingface_hub/en/guides/cli#command-line-interface-cli) through [homebrew](https://formulae.brew.sh/formula/huggingface-cli#default) in order to download models:
+I decided to use the [universal-sentence-encoder model](https://www.kaggle.com/models/google/universal-sentence-encoder/tensorFlow2/universal-sentence-encoder) because it's relatively small and in the tensorflow_savedmodel format.
+
+It's pretty easy to download a model from kaggle and after that I created a minimal config.pbtxt file:
+```
+name: "universal_sentence_encoder"
+platform: "tensorflow_savedmodel"
+```
+- name matches the directory name
+- platform is the standard tensorflow savedmodel
+- max_batch_size can be adjusted
+- input and output
+    - name: triton logs helped me identify the correct names
+    - data type: string input and TYPE_FP32 output
+    - dims: -1 (variable size) and 512 (embedding size)
+
+After copying the model files and creating the `config.pbtxt` file, I could restart my triton server with the same command as before:
 ```bash
-brew install huggingface-cli
+    docker run --rm -p 8000:8000 -p 8001:8001 -p 8002:8002 \
+    -v $(pwd)/model_repository:/models \
+    nvcr.io/nvidia/tritonserver:23.10-py3 \
+    tritonserver --model-repository=/models
 ```
 
-I decided to download the [distilbert/distilbert-base-uncased](https://huggingface.co/distilbert/distilbert-base-uncased) model because it's pretty small and looks like it would be easy to use as a first model.
+#### 2.5 Test the public model
+The health endpoint: 
 ```bash
-cd resources/01-dockerlab/model_repository
-mkdir distilbert-base-uncased distilbert-base-uncased/1
-cd distilbert-base-uncased
-git clone https://huggingface.co/distilbert/distilbert-base-uncased 1
+curl http://localhost:8000/v2/models/universal_sentence_encoder
 ```
+![](./img/01-docker/universal_sentence_encoder_health_endpoint.png)
+
+I used this output to fill out the [config.pbtxt](../resources/01-dockerlab/model_repository/universal_sentence_encoder/config.pbtxt) file for this model.
+
+The post endpoint:
+```bash
+curl -X POST http://localhost:8000/v2/models/universal_sentence_encoder/infer \
+  -H "Content-Type: application/json" \
+  -d '{
+    "inputs": [
+      {"name": "input_19", "shape": [1, 5], "datatype": "INT32", "data": [[101, 102, 103, 104, 105]]},
+      {"name": "input_20", "shape": [1, 5], "datatype": "INT32", "data": [[1, 1, 1, 1, 1]]},
+      {"name": "input_21", "shape": [1, 5], "datatype": "INT32", "data": [[0, 0, 0, 0, 0]]}
+    ]
+  }'
+```
+- `input_19`: integer ids for each token (word/piece) after tokenization. In this example I just used some dummy values.
+- `input_20`: binary mask indicating which tokens are real vs padding. In our example: all tokens are real
+- `input_21`: segment ids to indicate which sentence each token belongs to. We're using a single-sentence encoding so all values are 0.
+
+Output:
+
+![](./img/01-docker/universal_sentence_encoder_post_endpoint.png)
+This is just a snippet of the response. It shows the inference server is working correctly.
 
 ## Evaluation criteria
 
