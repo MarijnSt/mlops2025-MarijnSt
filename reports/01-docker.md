@@ -274,6 +274,67 @@ Output:
 ![](./img/01-docker/universal_sentence_encoder_post_endpoint.png)
 This is just a snippet of the response. It shows the inference server is working correctly.
 
+### Part 3. Docker Compose
+
+#### 3.1 Creating a docker-compose.yml
+
+Testing flask app service:
+```bash
+curl http://localhost:5000/health
+
+curl -X POST http://localhost:5000/predict \
+  -H "Content-Type: application/json" \
+  -d '{"features": [1.2, 3.4, 5.6, 7.8]}'
+```
+
+Testing triton server service
+```bash
+curl http://localhost:8000/v2/models/example_model
+
+curl -X POST http://localhost:8000/v2/models/example_model/infer \
+  -H "Content-Type: application/json" \
+  -d '{
+    "inputs": [
+      {
+        "name": "keras_tensor",
+        "shape": [1, 4],
+        "datatype": "FP32",
+        "data": [[1.2, 3.4, 5.6, 7.8]]
+      }
+    ]
+  }'
+
+curl http://localhost:8000/v2/models/universal_sentence_encoder
+
+curl -X POST http://localhost:8000/v2/models/universal_sentence_encoder/infer \
+  -H "Content-Type: application/json" \
+  -d '{
+    "inputs": [
+      {"name": "input_19", "shape": [1, 5], "datatype": "INT32", "data": [[101, 102, 103, 104, 105]]},
+      {"name": "input_20", "shape": [1, 5], "datatype": "INT32", "data": [[1, 1, 1, 1, 1]]},
+      {"name": "input_21", "shape": [1, 5], "datatype": "INT32", "data": [[0, 0, 0, 0, 0]]}
+    ]
+  }'
+```
+
+:question: **How can you view the logs of the services?**
+> You can view logs in Docker Desktop through the logs tab, or from the command line using `docker compose logs` to see all services, or `docker compose logs <service-name>` to see logs for a specific service. You can also use `docker compose logs -f` to follow the logs in real-time.
+
+:question: **What does the -d flag do in docker compose up -d?** When would you use it vs. not using it?
+> The `-d` flag runs services in detached mode (in the background), allowing you to continue using your terminal. 
+>
+> **Use `-d` when:**
+> - You want to run services in the background (production, scripts, CI/CD)
+> - You need to continue using your terminal for other commands
+
+:question: **How would you stop the services?** What command would you use to stop and remove all containers, networks, and volumes defined in the docker-compose.yml file?
+> To stop the services, you can run `docker compose down`. By default, this command stops and removes containers and networks created by the compose file. It also removes anonymous volumes (volumes not explicitly named in the compose file).
+>
+> To stop and remove all containers, networks, and volumes (including named volumes), use:
+```bash
+docker compose down --rmi all -v
+```
+
 ## Evaluation criteria
 
 Copy the acceptance criteria from the assignment into this section using a [task list](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#task-lists).
@@ -294,8 +355,8 @@ The list below is an example. Replace it with the entire section with the actual
 ### Part 2: Triton Serving
 - [x] Deploy a TensorFlow model via a Triton container
 - [x] Get inference from the model using the Triton HTTP endpoint
-- [ ] Run a publicly available model of your choice
-- [ ] Explain the model repository structure and the `config.pbtxt` file
+- [x] Run a publicly available model of your choice
+- [x] Explain the model repository structure and the `config.pbtxt` file
 
 ## Issues
 
@@ -328,11 +389,15 @@ I tried downloading through the huggingface CLI but it stored the model in some 
 
 I didn't like that and decided to download the model through Git which worked like I wanted it to and I have the files directly where I want them. I might go back to this step in the future to figure out how to make this work through the hf cli.
 
+I tried out a bunch of different models but most of them were pytorch models so I started looking on kaggle instead.
+
 ## Reflection
 
 What was difficult? What was easy? What did you learn from the assignment? What would you do differently if you had to do it over? If you have any other remarks, feel free to share them.
 
 Docker has always been something I didn't feel comfortable with in the past. At my previous job we didn't really use it a lot so it always seemed like something complex and difficult to work with. But by finally taking the time to learn and understand it, it's actually a lot easier than I expected and it could have saved us a lot of trouble as well!
+
+Finding a public model was hard. I kept ending up with models in the wrong format but I also struggled with the documenation in the model cards. I didn't really find them very helpfull and had to rely on an AI assistant a lot to finish that part of the assignment. Especially creating the config.pbtxt file.
 
 ## Resources
 

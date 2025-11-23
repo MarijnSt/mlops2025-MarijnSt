@@ -1,0 +1,24 @@
+services:
+  ml-flask-app:
+    build: .
+    container_name: ml-flask-app-c
+    ports:
+      - "5000:5000"
+  
+  triton-server:
+    image: nvcr.io/nvidia/tritonserver:23.10-py3
+    container_name: triton-server-c
+    ports:
+      - "8000:8000"
+      - "8001:8001"
+      - "8002:8002"
+    volumes:
+      - ./model_repository:/models
+    command: tritonserver --model-repository=/models
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
