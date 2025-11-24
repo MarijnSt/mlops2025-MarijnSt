@@ -1,7 +1,7 @@
 # Machine Learning Operations - Lab assignments
 
 - Student name: Marijn Stammeleer
-- Repository URL: <https://github.com/HOGENT-MLOps/mlops-2526-MarijnSt>
+- Repository URL: <https://github.com/MarijnSt/mlops2025-MarijnSt>
 
 This repository contains the lab assignments for the course Machine Learning Operations, which is part of the [Bachelor Applied Computer Science programme](https://www.hogent.be/opleidingen/bachelors/toegepaste-informatica/) at [HOGENT](https://www.hogent.be/).
 
