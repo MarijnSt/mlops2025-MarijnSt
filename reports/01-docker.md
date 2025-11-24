@@ -198,7 +198,10 @@ tritonserver --model-repository=/models
 
 #### 2.3 Test Triton endpoints
 
-Get endpoint:
+Health endpoint:
+```bash
+curl http://localhost:8000/v2/models/example_model
+```
 ![](./img/01-docker/triton-get-endpoint.png) 
 
 :question: **What information does the model status endpoint provide?** How can you use this to debug model loading issues?
@@ -210,7 +213,21 @@ Get endpoint:
 >
 > This allows us to easily check if the model has loaded correctly. If we spot any mismatches with what we expect to see, we know the model isn't loaded correctly.
 
-Post endpoint:
+Infer endpoint:
+```bash
+curl -X POST http://localhost:8000/v2/models/example_model/infer \
+  -H "Content-Type: application/json" \
+  -d '{
+    "inputs": [
+      {
+        "name": "keras_tensor",
+        "shape": [1, 4],
+        "datatype": "FP32",
+        "data": [[1.2, 3.4, 5.6, 7.8]]
+      }
+    ]
+  }'
+```
 ![](./img/01-docker/triton-post-endpoint.png)
 
 :question: **Test the inference endpoint and analyze the response.** What format does the output take? How does it differ from the Flask API response?
@@ -272,20 +289,13 @@ It's pretty easy to download a model from kaggle and after that I created a mini
 name: "universal_sentence_encoder"
 platform: "tensorflow_savedmodel"
 ```
-- name matches the directory name
-- platform is the standard tensorflow savedmodel
-- max_batch_size can be adjusted
-- input and output
-    - name: triton logs helped me identify the correct names
-    - data type: string input and TYPE_FP32 output
-    - dims: -1 (variable size) and 512 (embedding size)
 
 After copying the model files and creating the `config.pbtxt` file, I could restart my triton server with the same command as before:
 ```bash
-    docker run --rm -p 8000:8000 -p 8001:8001 -p 8002:8002 \
-    -v $(pwd)/model_repository:/models \
-    nvcr.io/nvidia/tritonserver:23.10-py3 \
-    tritonserver --model-repository=/models
+docker run --rm -p 8000:8000 -p 8001:8001 -p 8002:8002 \
+-v $(pwd)/model_repository:/models \
+nvcr.io/nvidia/tritonserver:23.10-py3 \
+tritonserver --model-repository=/models
 ```
 
 #### 2.5 Test the public model
@@ -321,6 +331,24 @@ This is just a snippet of the response. It shows the inference server is working
 ### Part 3. Docker Compose
 
 #### 3.1 Creating a docker-compose.yml
+You can find the docker compose file [here](../resources/01-dockerlab/docker-compose.yaml)
+
+Start both services in detached mode:
+```bash
+docker compose up -d
+```
+
+View running services
+```bash
+docker compose ps
+```
+
+View logs
+```bash
+docker compose logs
+docker compose logs ml-flask-app
+docker compose logs ml-flask-app -f
+```
 
 Testing flask app service:
 ```bash
