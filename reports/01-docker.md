@@ -402,7 +402,7 @@ curl -X POST http://localhost:8000/v2/models/universal_sentence_encoder/infer \
 :question: **How would you stop the services?** What command would you use to stop and remove all containers, networks, and volumes defined in the docker-compose.yml file?
 > To stop the services, you can run `docker compose down`. By default, this command stops and removes containers and networks created by the compose file. It also removes anonymous volumes (volumes not explicitly named in the compose file).
 >
-> To stop and remove all containers, networks, and volumes (including named volumes), use:
+> To stop and remove all containers, images, networks, and volumes (including named volumes), use:
 ```bash
 docker compose down --rmi all -v
 ```
@@ -478,7 +478,11 @@ What was difficult? What was easy? What did you learn from the assignment? What 
 
 Docker has always been something I didn't feel comfortable with in the past. At my previous job we didn't really use it a lot so it always seemed like something complex and difficult to work with. But by finally taking the time to learn and understand it, it's actually a lot easier than I expected and it could have saved us a lot of trouble as well!
 
+Triton serving was pretty hard as I didn't know anything about it. It caused me to have a some kind of mental block and I procrastinated a lot before continuing the assignment. That's something I would do differently if I have to do it over because with some trial and error it was pretty simple to get up and running.
+
 Finding a public model was hard. I kept ending up with models in the wrong format but I also struggled with the documenation in the model cards. I didn't really find them very helpfull and had to rely on an AI assistant a lot to finish that part of the assignment. Especially creating the config.pbtxt file.
+
+Docker compose was a bit tricky to figure out the correct syntax but it's also pretty easy for our example here. It is really nice to have though as I don't need to construct really long docker run commands.
 
 ## Resources
 
