@@ -13,31 +13,53 @@
 | Create empty file | `touch FILE`      |
 | Copy file         | `cp FILE DEST`    |
 | Move file         | `mv FILE DEST`    |
+| Clear terminal         | `clear`    |
+
+## Python commands
+| Task              | Command           |
+| :---------------- | :---------------- |
+| Create virtual environment  | `python -m venv DIRECTORY`    |
+| Activate virtual environment  | `source DIRECTORY/bin/activate`    |
+
 
 ## Docker commands
 
 | Task                              | Command                 |
 | :-------------------------------- | :---------------------- |
+| See docker version               | `docker --version`          |
 | List all containers               | `docker ps -a`          |
 | List all images                   | `docker images`         |
 | Stop a container                  | `docker stop CONTAINER` |
 | Remove a container                | `docker rm CONTAINER`   |
 | Remove multiple containers                | `docker rm CONTAINER1 CONTAINER2`   |
 | Pull an image from docker hub     | `docker pull IMAGE:TAG` |
-| Build image from dockerfile       | `docker build -t NAME REL_PATH_TO_DOCKERFILE` |
-| Build image from dockerfile with tag       | `docker build -t NAME:TAG REL_PATH_TO_DOCKERFILE` |
-| Run image to create container (detached)     | `docker run --name CONTAINER --p HOST_PORT:CONTAINER_PORT -d IMAGE` |
-| Run image to create container with tag     | `docker run --name CONTAINER --p HOST_PORT:CONTAINER_PORT -d IMAGE:TAG` |
+| Build image from dockerfile       | `docker build -t IMAGE:TAG REL_PATH_TO_DOCKERFILE` |
+| Run image to create container (detached)     | `docker run --name CONTAINER --p HOST_PORT:CONTAINER_PORT -d IMAGE:TAG` |
 | Run image to create container and remove container when stopped     | `docker run --name CONTAINER --p HOST_PORT:CONTAINER_PORT --rm IMAGE:TAG` |
 | Run image to create container and use volumes     | `docker run --name CONTAINER --p HOST_PORT:CONTAINER_PORT --rm -v ABSOLUTE_PATH_HOST_FOLDER:CONTAINER_FOLDER -v ANON_VOL IMAGE:TAG` |
 | Start an existing container     | `docker start CONTAINER` |
+| Stop an existing container     | `docker stop CONTAINER` |
 | Remove an image     | `docker image rm IMAGE` |
 | Force remove an image     | `docker image rm IMAGE -f` |
 | Delete all images, containers and volumes     | `docker system prune -a -v` |
-| Build images and containers from docker compose     | `docker compose up` |
-| Removing container with compose (image and volumes remain)     | `docker compose down` |
-| Removing container, image and volumes with compose     | `docker compose down --rmi all -v` |
 | Tag an existing image     | `docker tag IMAGE NAMESPACE/REPO:TAG` |
+| Login to docker hub     | `docker login` |
+| Push image to docker hub     | `docker push NAMESPACE/REPO:TAG` |
+| Pull image from docker hub     | `docker pull NAMESPACE/REPO:TAG` |
+
+## Docker compose
+
+| Task                              | Command                 |
+| :-------------------------------- | :---------------------- |
+| See docker compose version        | `docker compose --version`          |
+| Start services               | `docker compose up`          |
+| View active services               | `docker compose ps`          |
+| Show all logs               | `docker compose logs`          |
+| Show logs of service               | `docker compose logs SERVICE`          |
+| Show logs of service in real-time               | `docker compose logs SERVICE -f`          |
+| Start services (detached)              | `docker compose up -d`          |
+| Stop services (removes containers)              | `docker compose down`          |
+| Stop services and remove containers, images, networks and volumes     | `docker compose down --rmi all -v` |
 
 ## Git workflow
 
