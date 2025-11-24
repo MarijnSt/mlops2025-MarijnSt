@@ -15,9 +15,24 @@ Include screenshots, code snippets, etc. to prove that you completed the assignm
 
 ### Part 1: Docker basics
 
+#### 1.1. Why Docker in MLOps?
+
 :question: **Why is reproducibility crucial in MLOps?**
 > Working in different environments (production, local, local env for other developers) can cause issues depending on how those environments are set up and configured. For example: different python versions, missing dependencies or environment variables, ... All these things can cause the app not to work on other machines.
 
+#### 1.2 Lab environment setup
+
+```bash
+docker --version
+docker compose --version
+```
+#### 1.3 Flask ML model hosting
+
+```bash
+cd resources/01-dockerlab
+python -m venv venv
+source venv/bin/activate
+```
 :question: **What does the python -m venv venv command do? What is the meaning of the first venv argument, and what of the second? Which of the two can you change to your liking?**
 > It creates a virtual environment in a certain folder. The first venv argument is used to call the venv module, the second one is used to point to the target directory where the new virtual environment will be created. I can change the second one if I wanted the virtual environment to have a different folder name.
 
@@ -27,12 +42,16 @@ Include screenshots, code snippets, etc. to prove that you completed the assignm
 :question: **Where are the dependencies installed?**
 > In the `venv/lib/python3.12/site-packages/` folder
 
-#### 1.3.2 Run the model creation script
+##### 1.3.2 Run the model creation script
 
 Created model summary:
 ![](./img/01-docker/model-summary.png)
 
-#### 1.3.3 Create a Dockerfile
+```bash
+ls -la model_repository/example_model/1/
+```
+
+##### 1.3.3 Create a Dockerfile
 
 [Dockerfile](../resources/01-dockerlab/Dockerfile)
 
@@ -53,7 +72,7 @@ Created model summary:
 #### 1.3.4 Build and run the container
 
 ```bash
-    docker build -t ml-flask-app .
+docker build -t ml-flask-app .
 ```
 
 Terminal output:
@@ -63,7 +82,7 @@ Terminal output:
 > The `-t` flag (short for tag) allows you to name and tag your images (format `name:tag`). It can be useful to tag your images to identify and organize different versions of your images. You can track different versions (v1.0, v1.1) or branches (dev, prod, ...) for example.
 
 ```bash
-    docker run --name ml-flask-app-container -p 5000:5000 ml-flask-app
+docker run --name ml-flask-app-container -p 5000:5000 ml-flask-app
 ```
 
 Terminal output:
@@ -82,13 +101,26 @@ Docker desktop:
 > Without the flag there would be no port mapping and we wouldn't be able to access the API. The app will be running in the container but our endpoint requests would fail.
 
 :question: **Run `docker images` after building.** What information does this show you about your image?
+> ![](./img/01-docker/docker-images.png)
+>
 > It shows a list of all images on your computer. It shows the repository (name), tag, image ID, when it was created and it's size.
 
 :question: **Use `docker ps` to see running containers.** What additional information would `docker ps -a` show you?
+> ![](./img/01-docker/docker-ps.png)
+>
 > Using the `-a` flag shows all the containers. Including the ones that aren't active.
 
 Endpoint tests:
+```bash
+curl http://localhost:5000/health
+```
 ![](./img/01-docker/local-health-test.png)
+
+```bash
+curl -X POST http://localhost:5000/predict \
+  -H "Content-Type: application/json" \
+  -d '{"features": [1.2, 3.4, 5.6, 7.8]}'
+```
 ![](./img/01-docker/local-post-test.png)
 
 
@@ -96,19 +128,30 @@ Endpoint tests:
 
 Created a docker hub repository [here](https://hub.docker.com/repository/docker/marijnst/ml-flask-app/general)
 
+Login to docker:
+```bash
+docker login
+```
+
 Tag the existing image:
 ```bash
-    docker tag ml-flask-app marijnst/ml-flask-app:0.0.1
+docker tag ml-flask-app marijnst/ml-flask-app:0.0.1
+docker images
 ```
 ![](./img/01-docker/added-image-tag-terminal-output.png)
 
 Push to docker hub:
 ```bash
-    docker push marijnst/ml-flask-app:0.0.1
+docker push marijnst/ml-flask-app:0.0.1
 ```
 ![](./img/01-docker/docker-push-terminal-output.png)
 ![](./img/01-docker/docker-push-hub.png)
 
+
+```bash
+docker image rm marijnst/ml-flask-app:0.0.1
+docker pull marijnst/ml-flask-app:0.0.1
+```
 Remove existing image and pull from hub:
 ![](./img/01-docker/docker-rm-and-pull.png)
 
@@ -121,6 +164,7 @@ Remove existing image and pull from hub:
 > By using a registry like docker hub, we have one central place that contains our container images. Which makes it easy for images to be used and shared in dev teams. With version control we can track different versions, fall back on older ones. We can also collect images for different environments in one place.
 >
 > CI/CD integration: when we change our code, we'll create a new docker image which we can push to the registry. After that the new image can be pulled from the registry and deployed in the relevant environments. We can automate our deployment based on git pushes and let different environments use different tags.
+
 
 ### Part 2: Triton serving
 
@@ -143,10 +187,10 @@ Remove existing image and pull from hub:
 #### 2.2 Run the Triton server
 
 ```bash
-    docker run --rm -p 8000:8000 -p 8001:8001 -p 8002:8002 \
-    -v $(pwd)/model_repository:/models \
-    nvcr.io/nvidia/tritonserver:23.10-py3 \
-    tritonserver --model-repository=/models
+docker run --rm -p 8000:8000 -p 8001:8001 -p 8002:8002 \
+-v $(pwd)/model_repository:/models \
+nvcr.io/nvidia/tritonserver:23.10-py3 \
+tritonserver --model-repository=/models
 ```
 
 :question: **What is the purpose of the volume mapping (`-v` option)?**
@@ -333,6 +377,15 @@ curl -X POST http://localhost:8000/v2/models/universal_sentence_encoder/infer \
 > To stop and remove all containers, networks, and volumes (including named volumes), use:
 ```bash
 docker compose down --rmi all -v
+```
+
+### Clean-up
+```bash
+# Remove all images
+docker image prune -a
+
+# Remove all volumes
+docker volume prune
 ```
 
 ## Evaluation criteria
